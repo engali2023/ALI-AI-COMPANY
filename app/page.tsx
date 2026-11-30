@@ -1,7 +1,7 @@
 'use client';
 import {useState,useEffect} from 'react';
 import {Building2,Users,Kanban,Settings,Activity,Brain,Plus,Play,Send,KeyRound,Briefcase,Search,CheckCircle2,Clock3,AlertCircle,ChevronRight,Menu,X,Terminal,MessageSquare,Layers, Zap} from 'lucide-react';
-import المكتب الحي from './office';
+import Office from './office';
 import SettingsPanel from './settings';
 const people=[{name:'Chief Executive',role:'CEO · Strategy',emoji:'👔',status:'meeting',dept:'Executive'},{name:'Operations Lead',role:'COO · Delivery',emoji:'📋',status:'working',dept:'Operations'},{name:'Tech Director',role:'CTO · Engineering',emoji:'🧑‍💻',status:'working',dept:'Technology'},{name:'Creative Director',role:'Creative · Design',emoji:'🎨',status:'researching',dept:'Creative'},{name:'Research Analyst',role:'Research · Insights',emoji:'🔎',status:'working',dept:'Research'},{name:'Product Designer',role:'UX · Product',emoji:'🧩',status:'idle',dept:'Design'},{name:'Marketing Lead',role:'Growth · Marketing',emoji:'📣',status:'idle',dept:'Marketing'},{name:'Quality Engineer',role:'QA · Testing',emoji:'🧪',status:'idle',dept:'Engineering'}];
 const initialTasks=[{id:1,title:'Define product strategy and roadmap',team:'Executive',status:'In progress',priority:'High'},{id:2,title:'Research competitor landscape',team:'Research',status:'Todo',priority:'Medium'},{id:3,title:'Design company dashboard',team:'Design',status:'Todo',priority:'High'},{id:4,title:'Build AI model router',team:'Engineering',status:'Todo',priority:'High'}];
