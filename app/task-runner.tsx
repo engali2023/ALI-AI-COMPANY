@@ -8,9 +8,8 @@ const roster=[{name:'CEO Agent',system:'Executive coordinator. Plan and synthesi
 const defaults:Record<Provider,string>={groq:'openai/gpt-oss-120b',openrouter:'openrouter/auto',nvidia:'meta/llama-3.1-70b-instruct',cohere:'command-r'};
 function readConfig(){if(typeof window==='undefined')return {keys:{},models:{}};try{return {keys:JSON.parse(localStorage.getItem('ali-company-keys')||'{}'),models:JSON.parse(localStorage.getItem('ali-company-models')||'{}')}}catch{return {keys:{},models:{}}}}
 async function invoke(p:Provider,key:string,model:string,system:string,user:string,temp=.35){
- if(p==='cohere'){const res=await fetch('https://api.cohere.com/v2/chat',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model,messages:[{role:'system',content:system},{role:'user',content:user}],temperature:temp,max_tokens:1200})});if(!res.ok)throw Error('Cohere '+res.status+' '+(await res.text()).slice(0,250));const j=await res.json();return (j.message?.content||[]).map((c:any)=>c.text||'').join('\n')}
- const base:Record<Provider,string>={groq:'https://api.groq.com/openai/v1',openrouter:'https://openrouter.ai/api/v1',nvidia:'https://integrate.api.nvidia.com/v1',cohere:''};
- const res=await fetch(base[p]+'/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model,messages:[{role:'system',content:system},{role:'user',content:user}],temperature:temp})});if(!res.ok)throw Error(p+' '+res.status+' '+(await res.text()).slice(0,250));const j=await res.json();const out=j.choices?.[0]?.message?.content;if(typeof out==='string'&&out.trim())return out;throw Error('النموذج لم يرجع محتوى');
+ const res=await fetch('/api/llm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider:p,key,model,system,user,temperature:temp,max_tokens:800})});
+ const data=await res.json().catch(()=>({error:'Invalid response'}));if(!res.ok)throw Error(p+' '+res.status+' '+(data.error||'request failed').toString().slice(0,400));return data.output as string;
 }
 export default function TaskRunner(){
  const [input,setInput]=useState(''),[agent,setAgent]=useState('Auto • الشركة'),[busy,setBusy]=useState(false),[tasks,setTasks]=useState<Task[]>([]),[expanded,setExpanded]=useState<string|null>(null),[ready,setReady]=useState(false);
@@ -24,7 +23,7 @@ export default function TaskRunner(){
   let steps:Step[]=[];const phase=(v:string)=>update(id,t=>({...t,status:'running',phase:v,steps:[...steps]}));const add=(s:Step)=>{steps=[...steps,s];update(id,t=>({...t,steps:[...steps]}));};
   if(mode==='Auto • الشركة'){
    phase('تخطيط');let plan='';try{plan=await call(roster[0].system,'Task: '+title+'\nCreate an actionable short plan in Arabic, plain text.',.25);add({agent:'CEO Agent',status:'completed',result:plan})}catch(e:any){add({agent:'CEO Agent',status:'failed',error:e.message});plan='تعذر التخطيط؛ يرجى تنفيذ المهمة وتقسيمها عملياً.'}
-   const chosen=/برومبت|prompt|تصميم|اعلان|إعلان|صورة|فيديو|سيناريو|story/i.test(title)?['Creative Agent','CMO Agent']:['Research Agent','Creative Agent'];
+   const chosen=/برومبت|prompt|تصميم|اعلان|إعلان|صورة|فيديو|سيناريو|story/i.test(title)?['Creative Agent']:['Research Agent','Creative Agent'];
    const reports:string[]=[];
    for(const name of chosen){const r=roster.find(x=>x.name===name)!;phase('عمل '+name);try{const result=await call(r.system,'المهمة: '+title+'\nخطة CEO: '+plan+'\nقدّم مساهمة تخصصية مفصلة وقابلة للاستخدام بالعربية.',name==='Creative Agent'?.75:.3);add({agent:name,status:'completed',result});reports.push('## '+name+'\n'+result)}catch(e:any){add({agent:name,status:'failed',error:e.message});reports.push('## '+name+'\nتعثر هذا الوكيل: '+e.message)}}
    phase('دمج النتائج');try{const final=await call(roster[0].system,'Task: '+title+'\nPlan: '+plan+'\nReports:\n'+reports.join('\n\n')+'\n\nProduce the polished final answer in Arabic. Disclose missing work.',.3);return {result:final,steps}}catch(e:any){return {result:'تعذر الدمج النهائي؛ هذه المخرجات الجزئية:\n\n'+reports.join('\n\n'),steps,error:e.message}}
